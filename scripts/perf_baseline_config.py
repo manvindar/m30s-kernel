@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bounded performance profile on the authenticated Pixel baseline; no HDR/storage/security deltas."""
 from pathlib import Path
+import os
 import datetime, hashlib, json, re, sys
 from label_baseline_config import BASELINE_SHA256, settings
 PROFILE={
@@ -18,6 +19,13 @@ for name in ['BIC','HTCP','HYBLA','VEGAS','WESTWOOD','VENO','RENO','DCTCP','CDG'
  PROFILE['CONFIG_DEFAULT_'+name]='n'
 for name in ['CODEL','FQ_CODEL','SFQ']:
  PROFILE['CONFIG_DEFAULT_'+name]='n'
+# HAG-59 (CONTAINERS=true): native Linux container prerequisites. USER_NS stays off; no security option is relaxed.
+# Includes the dependencies kconfig resolved (checked with olddefconfig against the Beta 6 config).
+CONTAINERS={k:'y' for k in ['OVERLAY_FS','VETH','BRIDGE','BRIDGE_NETFILTER','NETFILTER_XT_MATCH_ADDRTYPE','CGROUP_PIDS',
+ 'CGROUP_DEVICE','POSIX_MQUEUE','POSIX_MQUEUE_SYSCTL','FHANDLE','MACVLAN','DUMMY','IPC_NS','STP','LLC','BRIDGE_IGMP_SNOOPING','EXPORTFS']}
+CONTAINERS={'CONFIG_'+k:v for k,v in CONTAINERS.items()}
+CONTAINERS['CONFIG_USER_NS']='n'
+if os.environ.get('CONTAINERS')=='true':PROFILE.update(CONTAINERS)
 def profile(mode,baseline,config,date):
  datetime.datetime.strptime(date,'%Y%m%d');assert re.fullmatch(r'20\d{6}',date)
  original=Path(baseline).read_bytes();assert hashlib.sha256(original).hexdigest()==BASELINE_SHA256

@@ -33,6 +33,10 @@ on:
         description: Experimental four-file schedutil cache and Mali R26 maintenance-priority candidate; requires performance_profile
         type: boolean
         default: false
+      containers:
+        description: HAG-59 native Linux container kernel options (requires performance_profile; USER_NS stays off)
+        type: boolean
+        default: false
       version_date:
         description: Optional YYYYMMDD metadata label on the exact Android 17 baseline; requires fragment=true and perf/boost/hdr=false
         default: ''
@@ -45,6 +49,7 @@ env:
   PERFORMANCE_PROFILE: ${{ inputs.performance_profile }}
   VERSION_DATE: ${{ inputs.version_date }}
   CPU_MALI: ${{ inputs.cpu_mali }}
+  CONTAINERS: ${{ inputs.containers }}
 jobs:
   build:
     runs-on: ubuntu-22.04   # old kernel, old toolchain: stay on a distro with python2 and a compatible host gcc
@@ -93,6 +98,7 @@ jobs:
             gh release download "$SRC_TAG" -p Kernel.tar.gz
           fi
           if [ "$PERFORMANCE_PROFILE" = true ]; then test -n "$VERSION_DATE"; fi
+          if [ "$CONTAINERS" = true ]; then test "$PERFORMANCE_PROFILE" = true; test -n "$VERSION_DATE"; fi
           if [ "$CPU_MALI" = true ]; then test "$PERFORMANCE_PROFILE" = true; test -n "$VERSION_DATE"; fi
           mkdir src && tar -xzf Kernel.tar.gz -C src && rm Kernel.tar.gz
           # Samsung's Makefile looks for its toolchains below $(srctree)/toolchain
